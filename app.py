@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request, jsonify
 import threading
+import os
 from testing import predict_with_confidence  # Make sure this import works
 
 app = Flask(__name__)
@@ -38,4 +39,5 @@ def predict():
     })
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=7860)
+    port = int(os.environ.get("PORT", 7860))
+    app.run(host="0.0.0.0", port=port)
