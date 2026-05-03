@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Spam Detection Analyzer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <h1>AI Spam Detection Analyzer</h1>
+    <h5>Enter SMS to detect spam</h5>
+    
+    <form id="predictForm">
+        <textarea id="messageBox" name="message" placeholder="Type your SMS here..."></textarea>
+        <div class="button-group">
+            <button type="submit" class="btn classify">Classify</button>
+            <button type="button" class="btn examples" onclick="toggleExamples()">Load Examples</button>
+            <button type="button" class="btn clear" onclick="clearText()">Clear</button>
+        </div>
+    </form>
+
+    <!-- EXAMPLES PANEL -->
+    <div id="exampleBox" class="example-box" style="display:none;"></div>
+
+    <!-- RESULT -->
+    <div id="result"></div>
+
+    <!-- ERROR -->
+    <div id="error" class="error-box" style="display:none;"></div>
+</div>
+
+<footer class="footer">
+    <p>
+        Built with reference from 
+        <a href="https://github.com/USERNAME/REPOSITORY" target="_blank">GitHub Repository</a>.
+    </p>
+    <p>
+        Original work by <strong>AUTHOR NAME</strong> | All credits to the respective author.
+    </p>
+</footer>
+
+<script>
+const examples = [
+    "Congratulations! You won a free iPhone. Click now!",
+    "Urgent! Your bank account is locked. Verify immediately.",
+    "Win a brand new car by entering details.",
+    "You have been selected for a cash reward.",
+    "Free subscription available for today only.",
+    "Act now or your account will be suspended.",
+    "You won lottery! Claim prize immediately."
+];
+
+function toggleExamples() {
+    const box = document.getElementById("exampleBox");
+    if (box.style.display === "none") {
+        box.style.display = "block";
+        box.innerHTML = "<h4>📌 Click any example:</h4>";
+        examples.forEach(text => {
+            const div = document.createElement("div");
+            div.className = "example-item";
+            div.innerText = text;
+            div.onclick = () => {
+                document.getElementById("messageBox").value = text;
+            };
+            box.appendChild(div);
+        });
+    } else {
+        box.style.display = "none";
+    }
+}
+
+function clearText() {
+    document.getElementById("messageBox").value = "";
+    document.getElementById("result").innerHTML = "";
+    document.getElementById("error").style.display = "none";
+}
+
+// FIXED: Form Submit
+document.getElementById('predictForm').onsubmit = async function(e) {
+    e.preventDefault();
+    
+    const message = document.getElementById('messageBox').value.trim();
+    const resultDiv = document.getElementById('result');
+    const errorDiv = document.getElementById('error');
+
+    if (!message) {
+        errorDiv.textContent = "Please enter a message!";
+        errorDiv.style.display = "block";
+        return;
+    }
+
+    resultDiv.innerHTML = `<p style="color:#666; text-align:center;">Analyzing message...</p>`;
+    errorDiv.style.display = "none";
+
+    const formData = new FormData();
+    formData.append('message', message);
+
+    try {
+        const response = await fetch('/predict', {
+            method: 'POST',
+            body: formData
+        });
+        const data = await response.json();
+
+        if (data.error) {
+            errorDiv.textContent = data.error;
+            errorDiv.style.display = "block";
+            resultDiv.innerHTML = "";
+        } else {
+            const isSpam = data.prediction === "Spam";
+            resultDiv.innerHTML = `
+                <div class="result-box">
+                    ${isSpam ? 
+                        '<div class="badge spam">🚫 Spam</div>' : 
+                        '<div class="badge not-spam">✅ Not Spam</div>'}
+                    <p><strong>Confidence:</strong> ${data.confidence}</p>
+                </div>
+            `;
+        }
+    } catch (err) {
+        errorDiv.textContent = "Server error. Please try again.";
+        errorDiv.style.display = "block";
+    }
+};
+</script>
+</body>
+</html>
